@@ -206,7 +206,7 @@ wage_diff <- mean(real_post) - mean(real_pre)
 ui <- dashboardPage(
   skin = "blue",
 
-  dashboardHeader(title = "COVID, Wages & Inflation", titleWidth = 260),
+  dashboardHeader(title = "COVID & Wages", titleWidth = 260),
 
   dashboardSidebar(
     width = 260,
@@ -1029,7 +1029,7 @@ server <- function(input, output, session) {
       labs(
         title = "Residuals vs. Fitted Values",
         subtitle = "Points should scatter evenly around 0 with no pattern",
-        x = "Fitted log(weekly wage)", y = "Residual (actual − predicted, log scale)",
+        x = "Fitted log(weekly wage)", y = "Residual (log scale)",
         caption = "Source: U.S. Bureau of Labor Statistics (QCEW)"
       ) +
       theme_bls()
