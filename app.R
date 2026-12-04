@@ -545,7 +545,7 @@ ui <- dashboardPage(
             title = "Chart 1 (Task 3 - Weighted vs. Unweighted): Typical County vs. Typical Worker Wages",
             status = "primary", solidHeader = TRUE, width = 7,
             plotOutput("chart_1", height = 340),
-            p(tags$b("Insight: "), "With the default settings (2022, minimum 50 workers), Tech and Finance have by far the largest gaps between the typical county and the typical worker. In 2022, the median county paid tech workers $1,201/week, but the typical tech worker earned $2,828 (a 135% gap), because most tech jobs are concentrated in a few large, high-paying metros. Healthcare (23%) and Retail (26%) have the smallest gaps, meaning pay varies less between large and small counties. These gaps barely changed from 2018 to 2022 (Tech: 141% to 135%), so the pandemic did not spread high-paying jobs out geographically. Verification: we compared our county-summed typical-worker wages to BLS's official national (US000) figures for all 6 industries in both years; differences ranged from −1.0% to +1.6%. The small differences come from counties BLS suppresses for privacy, which are in its national total but not in our county file.", style = "margin-top: 8px; color: #4a5568;")
+            p(tags$b("Insight: "), "With the default settings (2022, minimum 50 workers), Tech and Finance have by far the largest gaps between the typical county and the typical worker. The median county paid tech workers $1,201/week, but the typical tech worker earned $2,828 (a 135% gap), because most tech jobs are concentrated in a few large, high-paying metros. Healthcare (23%) and Retail (26%) have the smallest gaps, meaning pay varies less between large and small counties. These gaps barely changed from 2018 to 2022 (Tech: 141% to 135%), suggesting that the geographic concentration of high-paying jobs remained relatively stable over this period. Verification: we compared our county-summed typical-worker wages to BLS's official national (US000) figures for all 6 industries in both years; differences ranged from −1.0% to +1.6%. The small differences come from counties BLS suppresses for privacy, which are in its national total but not in our county file.", style = "margin-top: 8px; color: #4a5568;")
           ),
           box(
             title = "Task 3 Summary Table (Typical County vs. Typical Worker)",
@@ -947,7 +947,7 @@ server <- function(input, output, session) {
   # --- END STEP 7 -------------------------------------------------------------
 
   output$kpi_r2 <- renderValueBox({
-    valueBox(round(wage_glance$adj.r.squared, 3), "Adjusted R² (share of wage variation explained)",
+    valueBox(round(wage_glance$adj.r.squared, 3), "Adjusted R² (variation in log wages explained)",
              color = "light-blue", width = NULL)
   })
   output$kpi_n <- renderValueBox({
