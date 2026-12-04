@@ -106,6 +106,9 @@ qcew_raw <- read_csv(
   show_col_types = FALSE
 )
 ts_raw <- read_csv("data/bls_timeseries.csv", show_col_types = FALSE)
+colSums(is.na(ts_raw))
+colSums(is.na(qcew_raw))
+ts_raw |> filter(date == as.Date("2025-10-01")) |> select(metric, value, footnotes)
 # oews_nat <- read_csv(
 #   "data/bls_oews_national.csv",
 #   col_types = cols(area = col_character(), occ_code = col_character(), .default = col_guess()),
@@ -170,7 +173,7 @@ qcew_clean <- qcew_raw |>
   ) |>
   left_join(state_lookup, by = "state_fips")
 
-
+qcew_clean |> count(year, industry_clean)
 
 
 
@@ -242,8 +245,7 @@ ui <- dashboardPage(
       div(
         class = "sidebar-filter-card",
         div(class = "sidebar-card-title", icon("chart-line"), " Task 5 Model Summary"),
-        p("After exploring the EDA charts, inspect your hypothesis test, fit lm() in STEP 7, review diagnostics, and test live predictions on this tab.",
-          style = "font-size: 12px; color: #475569; margin-bottom: 0;")
+        p("Explore the hypothesis test, review the regression model and its diagnostics, and adjust the inputs to predict weekly wages across industries.",          style = "font-size: 12px; color: #475569; margin-bottom: 0;")
       )
     ),
 
@@ -543,7 +545,7 @@ ui <- dashboardPage(
             title = "Chart 1 (Task 3 - Weighted vs. Unweighted): Typical County vs. Typical Worker Wages",
             status = "primary", solidHeader = TRUE, width = 7,
             plotOutput("chart_1", height = 340),
-            p(tags$b("Insight: "), "Tech and Finance have by far the largest gaps between the typical county and the typical worker. In 2022, the median county paid tech workers $1,201/week, but the typical tech worker earned $2,828 (a 135% gap), because most tech jobs are concentrated in a few large, high-paying metros. Healthcare (23%) and Retail (26%) have the smallest gaps, meaning they pay similarly everywhere. These gaps barely changed from 2018 to 2022 (Tech: 141% to 135%), so the pandemic did not spread high-paying jobs out geographically. Verification: we compared our county-summed typical-worker wages to BLS's official national (US000) figures for all 6 industries in both years; differences ranged from −1.0% to +1.6%. The small differences come from counties BLS suppresses for privacy, which are in its national total but not in our county file.", style = "margin-top: 8px; color: #4a5568;")
+            p(tags$b("Insight: "), "With the default settings (2022, minimum 50 workers), Tech and Finance have by far the largest gaps between the typical county and the typical worker. In 2022, the median county paid tech workers $1,201/week, but the typical tech worker earned $2,828 (a 135% gap), because most tech jobs are concentrated in a few large, high-paying metros. Healthcare (23%) and Retail (26%) have the smallest gaps, meaning pay varies less between large and small counties. These gaps barely changed from 2018 to 2022 (Tech: 141% to 135%), so the pandemic did not spread high-paying jobs out geographically. Verification: we compared our county-summed typical-worker wages to BLS's official national (US000) figures for all 6 industries in both years; differences ranged from −1.0% to +1.6%. The small differences come from counties BLS suppresses for privacy, which are in its national total but not in our county file.", style = "margin-top: 8px; color: #4a5568;")
           ),
           box(
             title = "Task 3 Summary Table (Typical County vs. Typical Worker)",
@@ -558,7 +560,7 @@ ui <- dashboardPage(
             title = "Chart 2: Wages vs. Prices (Indexed Line Chart)",
             status = "primary", solidHeader = TRUE, width = 6,
             plotOutput("chart_2", height = 330),
-            p(tags$b("Insight: "), "Since January 2019, average hourly wages rose about 35%, slightly more than overall prices (about 29%), so on average pay kept up with inflation. But the path was uneven: food and shelter rose nearly as fast as wages, and energy prices spiked about 60% in mid-2022 before falling back. The slight wage jump in spring 2020 does not mean workers got raises: millions of lower-paid workers lost their jobs, which pushed up the average for those still employed.", style = "margin-top: 8px; color: #4a5568;")
+            p(tags$b("Insight: "), "Over the default window (January 2019 to December 2025), average hourly wages rose about 35%, slightly more than overall prices (about 29%), so on average pay kept up with inflation. But the path was uneven: food and shelter rose nearly as fast as wages, and energy prices spiked about 60% in mid-2022 before falling back. The slight wage jump in spring 2020 does not mean workers got raises: millions of lower-paid workers lost their jobs, which pushed up the average for those still employed.", style = "margin-top: 8px; color: #4a5568;")
           ),
           box(
             title = "Chart 3: Monthly Labor Market Heatmap (Calendar Heatmap)",
@@ -605,8 +607,9 @@ ui <- dashboardPage(
             title = "Task 5A: Statistical Hypothesis Test (t.test, aov, chisq.test, or cor.test)",
             status = "warning", solidHeader = TRUE, width = 12,
             p("Question: Is inflation-adjusted (real) hourly pay different before and after the pandemic?"),
-            p("H0: Average real hourly pay in 2021-2025 is the same as in 2015-2019."),
+            p("H0: Average real hourly pay in 2021–2025 is the same as in 2015–2019."),
             p("H1: Average real hourly pay in 2021–2025 is different from 2015–2019."),
+            p("Note: consecutive monthly wage values are correlated, so the t-test's independence assumption is not fully met and the p-value should be read as approximate."),
             tableOutput("hypothesis_test_table")
           )
         ),
@@ -703,7 +706,7 @@ server <- function(input, output, session) {
     tibble(
       Feature = c("Real_Wage", "quits_to_layoffs", "wage_yoy_pct / cpi_yoy_pct", "workers_per_estab"),
       Meaning = c("Hourly pay adjusted to Dec 2025 dollars",
-                  "Quits per layoff; above 1 means workers have bargaining power",
+                  "Quits per layoff; above 1 means voluntary quits outnumber layoffs",
                   "% change from the same month one year earlier",
                   "Average workers per business location in a county")
     )
@@ -892,7 +895,7 @@ server <- function(input, output, session) {
       scale_y_log10(labels = label_dollar(accuracy = 1)) +
       labs(
         title = paste("Workplace Size vs. Weekly Wage,", input$selected_year),
-        subtitle = paste("Orange =", input$selected_industry, "| Grey = other industries | 1 dot = 1 county"),
+        subtitle = paste("Orange =", input$selected_industry, "| Grey = other industries | 1 dot = 1 county in 1 industry"),
         x = "Average workers per business (log scale)", y = "Weekly wage (log scale)",
         caption = "Source: U.S. Bureau of Labor Statistics (QCEW)"
       ) +
@@ -907,8 +910,7 @@ server <- function(input, output, session) {
       `H0 vs. H1` = "H0: no difference in mean real wage | H1: means differ",
       `Statistic & p-value` = paste0("t = ", round(wage_test$statistic, 2),
                                      ", p ", format.pval(wage_test$p.value, digits = 3, eps = 0.001)),
-      `Plain-English Conclusion` = "We reject H0. After adjusting for inflation, average hourly pay was $1.39/hr higher in 2021–2025 than in 2015–2019, a difference too large to be explained by random chance (p <0.001)."
-    )
+      `Plain-English Conclusion` = "At α = 0.05, we reject H0 (p < 0.001). After adjusting for inflation, average hourly pay was $1.39/hr higher in 2021–2025 than in 2015–2019, a statistically significant difference under the assumptions of the t-test."    )
   }, striped = TRUE, width = "100%")
 
   # ============================================================================
@@ -935,8 +937,8 @@ server <- function(input, output, session) {
     new_row <- tibble(workers_per_estab = input$pred_wpe,
                       industry_clean    = input$pred_industry,
                       year              = as.numeric(input$pred_year))
-    exp(predict(wage_lm, newdata = new_row, interval = "confidence"))
-  })
+    exp(predict(wage_lm, newdata = new_row, interval = "confidence", level = 0.95))
+    })
   
   bench_data <- reactive({
     qcew_clean |> filter(industry_clean == input$pred_industry, year == as.numeric(input$pred_year))
@@ -982,7 +984,7 @@ server <- function(input, output, session) {
   output$pred_table <- renderTable({
     p <- pred_ci()
     tibble(
-      Metric = c("Predicted weekly wage",
+      Metric = c("Predicted weekly wage (back-transformed from log)",
                  "95% confidence interval",
                  "Benchmark: actual median county wage (same industry & year)"),
       Value  = c(dollar(p[1], accuracy = 1),
