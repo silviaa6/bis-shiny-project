@@ -42,9 +42,10 @@ library(broom)
 library(ggridges)
 
 # Shared colorblind-safe ggplot2 theme (feel free to customize)
-theme_bls <- function(base_size = 12) {
+theme_bls <- function(base_size = 11) {
   theme_minimal(base_size = base_size) +
     theme(
+      plot.title.position = "plot",
       plot.title       = element_text(face = "bold", size = base_size + 1.5, margin = margin(b = 4)),
       plot.subtitle    = element_text(color = "#4a5568", size = base_size - 0.8, margin = margin(b = 8)),
       plot.caption     = element_text(color = "#718096", size = base_size - 2.5, hjust = 0, margin = margin(t = 8)),
