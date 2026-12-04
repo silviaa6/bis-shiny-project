@@ -893,7 +893,7 @@ server <- function(input, output, session) {
       labs(
         title = paste("Workplace Size vs. Weekly Wage,", input$selected_year),
         subtitle = paste("Orange =", input$selected_industry, "| Grey = other industries | 1 dot = 1 county"),
-        x = "Average workers per business (log scale)", y = "Average weekly wage (log scale)",
+        x = "Average workers per business (log scale)", y = "Weekly wage (log scale)",
         caption = "Source: U.S. Bureau of Labor Statistics (QCEW)"
       ) +
       theme_bls()
